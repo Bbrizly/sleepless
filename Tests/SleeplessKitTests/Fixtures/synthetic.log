@@ -1,0 +1,30 @@
+2026-07-05 18:00:11 -0300 Start               	powerd process is started
+2026-07-05 18:00:12 -0300 Notification        	Using AC (Charge: 71%)
+2026-07-05 18:45:00 -0300 Notification        	Using AC (Charge: 85%)
+2026-07-05 19:30:00 -0300 Notification        	Using AC (Charge: 93%)
+2026-07-05 20:30:00 -0300 Notification        	Using AC (Charge: 100%)
+2026-07-05 20:35:02 -0300 Assertions          	PID 288(powerd) Created InternalPreventDisplaySleep "com.apple.powermanagement.darkwakelinger" 00:00:00 id:0x0xf00a0001 [System: PrevDisp]
+2026-07-05 20:35:05 -0300 Assertions          	PID 288(powerd) Released InternalPreventDisplaySleep "com.apple.powermanagement.darkwakelinger" 00:00:03 id:0x0xf00a0001 [System: No Assertions]
+2026-07-05 21:58:03 -0300 Notification        	Using Batt (Charge: 100%)
+2026-07-05 22:40:00 -0300 Notification        	Using Batt (Charge: 95%)
+2026-07-05 23:01:58 -0300 Notification        	Display is turned off
+2026-07-05 23:02:10 -0300 Sleep               	Entering Sleep state due to 'Clamshell Sleep': Using Batt (Charge:91%) 3847 secs
+2026-07-05 23:05:12 -0300 DarkWake            	DarkWake from Normal Sleep [CDN] : due to RTC.Alarm/Maintenance: Using Batt (Charge:91%)
+2026-07-05 23:05:12 -0300 Assertions          	PID 145(sharingd) Created PreventSystemSleep "Handoff advertising" 00:00:00 id:0x0xb02e8a11 [System: PrevSleep kCPU]
+2026-07-05 23:05:13 -0300 Assertions          	PID 288(powerd) Created InternalPreventDisplaySleep "com.apple.powermanagement.darkwakelinger" 00:00:00 id:0x0xf00a0002 [System: PrevSleep PrevDisp kCPU]
+2026-07-05 23:05:16 -0300 Assertions          	PID 288(powerd) Released InternalPreventDisplaySleep "com.apple.powermanagement.darkwakelinger" 00:00:03 id:0x0xf00a0002 [System: PrevSleep kCPU]
+2026-07-05 23:30:00 -0300 Assertions          	Summary- [System: PrevSleep kCPU] Using Batt(Charge: 88%)
+2026-07-06 00:12:44 -0300 Assertions          	PID 401(backupd) Created BackgroundTask "com.apple.backupd-auto" 00:00:00 id:0x0xc0330001 [System: PrevSleep BGTask kCPU]
+2026-07-06 00:26:02 -0300 Assertions          	PID 401(backupd) TimedOut BackgroundTask "com.apple.backupd-auto" 00:13:18 id:0x0xc0330001 [System: PrevSleep kCPU]
+2026-07-06 00:30:00 -0300 Assertions          	Summary- [System: PrevSleep kCPU] Using Batt(Charge: 84%)
+2026-07-06 01:30:00 -0300 Assertions          	Summary- [System: PrevSleep kCPU] Using Batt(Charge: 79%)
+2026-07-06 02:30:00 -0300 Assertions          	Summary- [System: PrevSleep kCPU] Using Batt(Charge: 74%)
+2026-07-06 03:30:00 -0300 Assertions          	Summary- [System: PrevSleep kCPU] Using Batt(Charge: 69%)
+2026-07-06 03:41:33 -0300 Assertions          	PID 145(sharingd) Released PreventSystemSleep "Handoff advertising" 04:36:21 id:0x0xb02e8a11 [System: No Assertions]
+2026-07-06 03:42:07 -0300 Sleep               	Entering Sleep state due to 'Maintenance Sleep': Using Batt (Charge:68%) 16615 secs
+2026-07-06 05:00:00 -0300 WakeRequests        	[process=powerd request=TCPKATurnOff deltaSecs=7200 wakeAt=2026-07-06 07:00:00]
+2026-07-06 07:58:20 -0300 Wake                	Wake from Normal Sleep [CDN] : due to EC.LidOpen/HID Activity: Using Batt (Charge:66%)
+2026-07-06 07:58:21 -0300 Notification        	Display is turned on
+2026-07-06 07:58:25 -0300 Assertions          	PID 512(WindowServer) Created UserIsActive "com.apple.iohideventsystem.queue.tickle" 00:00:00 id:0x0xd0440001 [System: DeclUser kDisp]
+2026-07-06 08:30:00 -0300 Notification        	Using Batt (Charge: 62%)
+2026-07-06 08:30:01 -0300 HibernateStats      	hibmode=3 standbydelaylow=10800 standbydelayhigh=86400
