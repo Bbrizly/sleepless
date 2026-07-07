@@ -140,7 +140,8 @@ final class ReportModel: ObservableObject {
 
     // Read the pmset log by running the tool. Same pattern as the CLI:
     // drain the pipe before waiting so a big log cannot deadlock.
-    static func readPmsetLog() throws -> String {
+    // nonisolated: runs inside the detached task, touches no state.
+    nonisolated static func readPmsetLog() throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["-g", "log"]
