@@ -60,6 +60,19 @@ sleepless --file mylog.txt
 An assertion held during drain proves the Mac was kept awake, not what used the
 watts. sleepless words its verdicts accordingly.
 
+## Menu bar app
+
+There is also a menu bar version. Build and install it:
+
+```
+make app
+make install
+```
+
+Open Sleepless from Applications. A bolt icon appears in the menu bar. Click it
+to see the report, the charge chart, and the culprit. `LSUIElement` is set, so
+there is no dock icon.
+
 ## Status
 
 M1: command line tool, parser + verdict. Timeline UI is next.

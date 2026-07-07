@@ -6,11 +6,13 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "sleepless", targets: ["sleepless"]),
+        .executable(name: "SleeplessApp", targets: ["SleeplessApp"]),
         .library(name: "SleeplessKit", targets: ["SleeplessKit"]),
     ],
     targets: [
         .target(name: "SleeplessKit"),
         .executableTarget(name: "sleepless", dependencies: ["SleeplessKit"]),
+        .executableTarget(name: "SleeplessApp", dependencies: ["SleeplessKit"]),
         .testTarget(
             name: "SleeplessKitTests",
             dependencies: ["SleeplessKit"],
