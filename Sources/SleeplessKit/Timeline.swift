@@ -297,7 +297,7 @@ public struct TimelineBuilder {
             switch e.action {
             case .created:
                 open[k] = e
-            case .released, .timedOut:
+            case .released, .timedOut, .clientDied:
                 if let start = open[k] {
                     if e.time > start.time {
                         spans.append(AssertionSpan(start: start.time,

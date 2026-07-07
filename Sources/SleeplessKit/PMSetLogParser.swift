@@ -19,13 +19,11 @@ public struct PMSetLogParser {
     private let lineRegex = try! NSRegularExpression(
         pattern: "^(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} [+-]\\d{4}) (.*)$")
     private let chargeRegex = try! NSRegularExpression(
-        pattern: "Charge:\\s*(\\d+)%")
+        pattern: "Charge:\\s*(\\d+)%?")
     private let sleepReasonRegex = try! NSRegularExpression(
         pattern: "due to '([^']*)'")
-    private let wakeReasonRegex = try! NSRegularExpression(
-        pattern: "due to ([^:]+)")
     private let assertionRegex = try! NSRegularExpression(
-        pattern: "^PID\\s+(\\d+)\\((.+?)\\)\\s+(Created|Released|TimedOut)\\s+(\\S+)\\s+\"([^\"]*)\"(?:\\s+(\\d{2}:\\d{2}:\\d{2}))?(?:\\s+id:(\\S+))?")
+        pattern: "^PID\\s+(\\d+)\\((.+?)\\)\\s+(Created|Released|TimedOut|ClientDied)\\s+(\\S+)\\s+\"([^\"]*)\"(?:\\s+(\\d{2}:\\d{2}:\\d{2}))?\\s*(?:id:(\\S+))?")
 
     private let formatter = PMSetLogParser.makeDateFormatter()
 
@@ -49,7 +47,12 @@ public struct PMSetLogParser {
             guard let match = lineRegex.firstMatch(in: line, options: [], range: full),
                   let tsRange = Range(match.range(at: 1), in: line),
                   let restRange = Range(match.range(at: 2), in: line) else {
-                ignored += 1
+                // Known non-event furniture (headers, footers, wrapped
+                // continuation lines) is skipped without counting, so the
+                // ignored count stays a real format-drift alarm.
+                if !isKnownNoise(line) {
+                    ignored += 1
+                }
                 continue
             }
 
@@ -70,8 +73,14 @@ public struct PMSetLogParser {
 
             switch domain {
             case "Sleep":
+                // The Sleep domain logs two different transitions:
+                // "Entering Sleep state" and "Entering DarkWake state".
                 let reason = firstCapture(sleepReasonRegex, in: message) ?? ""
-                powerEvents.append(.sleep(time, reason: reason))
+                if message.contains("Entering DarkWake state") {
+                    powerEvents.append(.darkWake(time, reason: reason))
+                } else {
+                    powerEvents.append(.sleep(time, reason: reason))
+                }
             case "Wake":
                 let reason = wakeReason(from: message)
                 powerEvents.append(.wake(time, reason: reason))
@@ -125,9 +134,11 @@ public struct PMSetLogParser {
     }
 
     // Pull a charge sample out of a message if it has one.
+    // The percent sign is optional: Summary- lines print "Charge: 100".
     private func chargeSample(from message: String, time: Date) -> ChargeSample? {
         guard let percentText = firstCapture(chargeRegex, in: message),
-              let percent = Int(percentText) else {
+              let percent = Int(percentText),
+              (0...100).contains(percent) else {
             return nil
         }
         let lower = message.lowercased()
@@ -142,12 +153,51 @@ public struct PMSetLogParser {
         return ChargeSample(time: time, percent: percent, source: source)
     }
 
-    // Wake and dark wake reason: text after "due to " up to the next colon, trimmed.
+    // Wake and dark wake reason: text after "due to ", cut at whichever
+    // comes first of ":" or " Using ". Older logs separate the reason with
+    // a colon, Apple Silicon logs run straight into "Using BATT (Charge...".
     private func wakeReason(from message: String) -> String {
-        guard let raw = firstCapture(wakeReasonRegex, in: message) else {
+        guard let dueRange = message.range(of: "due to ") else {
             return ""
         }
-        return raw.trimmingCharacters(in: .whitespaces)
+        let tail = String(message[dueRange.upperBound...])
+        var cut = tail.endIndex
+        if let colon = tail.range(of: ":")?.lowerBound, colon < cut {
+            cut = colon
+        }
+        if let using = tail.range(of: " Using ")?.lowerBound, using < cut {
+            cut = using
+        }
+        var reason = String(tail[..<cut])
+        while reason.hasSuffix("/") || reason.hasSuffix(" ") {
+            reason = String(reason.dropLast())
+        }
+        return reason.trimmingCharacters(in: .whitespaces)
+    }
+
+    // Lines pmset prints that are not events and never will be:
+    // table headers, boot stats, section UUIDs, wrapped continuations,
+    // and the live-assertion footer.
+    private func isKnownNoise(_ line: String) -> Bool {
+        if let first = line.first, first == " " || first == "\t" {
+            return true
+        }
+        let prefixes = [
+            "DriverReason:",
+            "Time stamp",
+            "==========",
+            "Sleep/Wakes since boot",
+            "Total Sleep/Wakes",
+            "UUID:",
+            "PM ASL data store",
+            "Assertion status",
+            "Listed by owning process",
+            "Kernel Assertions:",
+        ]
+        for prefix in prefixes where line.hasPrefix(prefix) {
+            return true
+        }
+        return false
     }
 
     // Parse a single assertion line into an event, or nil if it does not match.
@@ -178,6 +228,7 @@ public struct PMSetLogParser {
         case "Created": action = .created
         case "Released": action = .released
         case "TimedOut": action = .timedOut
+        case "ClientDied": action = .clientDied
         default: return nil
         }
 

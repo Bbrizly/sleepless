@@ -1,4 +1,5 @@
 .DS_Store
+real.log
 .build/
 .swiftpm/
 xcuserdata/

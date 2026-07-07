@@ -26,6 +26,7 @@ public enum AssertionAction {
     case created
     case released
     case timedOut
+    case clientDied
 }
 
 // One assertion line: a process saying "keep the system up".

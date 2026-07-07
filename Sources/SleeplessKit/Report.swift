@@ -87,31 +87,45 @@ public struct Report {
         out += stateLine("dark wake", .darkWake, tag: "  <- should have been asleep")
         out += "\n"
 
-        if let c = culprit {
-            out += "main culprit: \(c.span.process)\n"
-            out += "  held \(c.span.type) \"\(c.span.name)\"\n"
-            let overlap = duration(c.overlapSeconds)
-            out += "  \(stamp(c.span.start)) -> \(stamp(c.span.end))  (\(overlap) awake while the lid was shut, \(c.drainDuringSpan)% drained)\n"
-            if !runnerUps.isEmpty {
+        let groups = groupedCulprits()
+        if let top = groups.first, top.totalOverlap >= Report.culpritThresholdSeconds {
+            out += "main culprit: \(top.process)\n"
+            out += "  held \(top.longest.span.type) \"\(top.longest.span.name)\"\n"
+            if top.spanCount > 1 {
+                out += "  kept the Mac awake \(duration(top.totalOverlap)) across \(top.spanCount) stretches, longest:\n"
+            }
+            let c = top.longest
+            out += "  \(stamp(c.span.start)) -> \(stamp(c.span.end))  (\(duration(c.overlapSeconds)) awake with the display off, \(c.drainDuringSpan)% drained)\n"
+            let rest = groups.dropFirst().prefix(3)
+            if !rest.isEmpty {
                 out += "\n"
                 out += "runner ups:\n"
-                for r in runnerUps {
-                    out += "  \(r.span.process)  \(r.span.type)  \(duration(r.overlapSeconds))\n"
+                for g in rest {
+                    out += "  \(g.process)  \(duration(g.totalOverlap)) total\n"
                 }
             }
             out += "\n"
         } else {
-            out += "main culprit: none found\n\n"
+            out += "main culprit: none. nothing held the Mac awake long enough to matter.\n\n"
         }
 
+        let significant = wakes.filter { $0.awakeSeconds >= 120 }
+        let brief = wakes.filter { $0.awakeSeconds < 120 }
         if wakes.isEmpty {
             out += "wakes: none\n"
         } else {
             out += "wakes:\n"
-            for w in wakes {
+            for w in significant.prefix(12) {
                 let kind = w.isDarkWake ? "dark wake" : "wake     "
                 let awake = duration(w.awakeSeconds)
-                out += "  \(clock(w.time)) \(kind)  \(w.reason)  awake \(awake)  -\(w.drain)%\n"
+                out += "  \(clock(w.time)) \(kind)  \(shortReason(w.reason))  awake \(awake)  -\(w.drain)%\n"
+            }
+            if significant.count > 12 {
+                out += "  (\(significant.count - 12) more)\n"
+            }
+            if !brief.isEmpty {
+                let total = brief.reduce(0.0) { $0 + $1.awakeSeconds }
+                out += "  plus \(brief.count) brief maintenance wakes (total \(duration(total)))\n"
             }
         }
 
@@ -129,5 +143,61 @@ public struct Report {
         let drain = drainByState[state] ?? 0
         let padded = label.padding(toLength: 10, withPad: " ", startingAt: 0)
         return "\(padded)  \(duration(seconds))  drained \(drain)%\(tag)\n"
+    }
+
+    // Below this, a "culprit" is maintenance noise, not a verdict.
+    public static let culpritThresholdSeconds: TimeInterval = 300
+
+    // One process often holds dozens of short assertions.
+    // Group them so powerd does not fill the report nine times.
+    public struct GroupedCulprit {
+        public let process: String
+        public let totalOverlap: TimeInterval
+        public let spanCount: Int
+        public let longest: CulpritCandidate
+    }
+
+    public func groupedCulprits() -> [GroupedCulprit] {
+        var all: [CulpritCandidate] = []
+        if let c = culprit {
+            all.append(c)
+        }
+        all.append(contentsOf: runnerUps)
+
+        var byProcess: [String: [CulpritCandidate]] = [:]
+        for c in all {
+            byProcess[c.span.process, default: []].append(c)
+        }
+
+        var groups: [GroupedCulprit] = []
+        for (process, cands) in byProcess {
+            guard let longest = cands.max(by: { $0.overlapSeconds < $1.overlapSeconds }) else {
+                continue
+            }
+            let total = cands.reduce(0.0) { $0 + $1.overlapSeconds }
+            groups.append(GroupedCulprit(process: process,
+                                         totalOverlap: total,
+                                         spanCount: cands.count,
+                                         longest: longest))
+        }
+        groups.sort { $0.totalOverlap > $1.totalOverlap }
+        return groups
+    }
+
+    // Wake reasons on Apple Silicon are driver soup like
+    // "NUB.SPMI0.SW3 nub-spmi0.0x02 rtc/SleepService".
+    // The part after the last slash is the human part. Cap the length.
+    private func shortReason(_ reason: String) -> String {
+        var text = reason
+        if let slash = reason.range(of: "/", options: .backwards) {
+            let tail = String(reason[slash.upperBound...]).trimmingCharacters(in: .whitespaces)
+            if !tail.isEmpty {
+                text = tail
+            }
+        }
+        if text.count > 60 {
+            text = String(text.prefix(57)) + "..."
+        }
+        return text
     }
 }
